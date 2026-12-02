@@ -1,25 +1,11 @@
-// Converts a Google Docs API document (documents.get JSON) into article metadata + Markdown.
+// Converts a Google Docs API document (documents.get JSON) into Markdown, collecting its photos.
+// Article details (title, author, date, sources…) are then read from the Markdown by article-meta.mjs.
 //
-// Expected document shape (see the "Article template" Google Doc):
-//   1. A two-column table: label | value  (Title, Web address, Language, Section, Date, Author,
-//      Summary, Main photo, Photo description, Photo credit, Featured, Status)
-//   2. The article text (headings, bold/italic, links, lists, photos, footnotes, quotes = indented paragraphs)
-//   3. A paragraph "Sources / संदर्भ" followed by one source per line (links allowed)
+// Optional: a two-column "details" table at the top (Title, Web address, Language, Date, Author,
+// Summary, Main photo, Photo description, Photo credit, Featured). It is only treated as details when
+// at least two of its labels are recognised; otherwise it stays in the article as an ordinary table.
 
-import { readFileSync } from 'node:fs';
-
-const CATEGORIES = JSON.parse(readFileSync(new URL('../src/lib/categories.json', import.meta.url), 'utf8'));
-
-// ---------- small helpers ----------
-
-const DEVANAGARI_DIGITS = '०१२३४५६७८९';
-const toAsciiDigits = (s) => s.replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d)));
-const norm = (s) =>
-  toAsciiDigits(String(s ?? ''))
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
-    .trim();
+import { norm } from './article-meta.mjs';
 
 /** Template placeholders are written in parentheses, e.g. "(paste photo here)". Treat them as empty. */
 const cleanValue = (s) => {
@@ -53,67 +39,6 @@ function fieldForLabel(label) {
   return LABEL_TO_FIELD.get(norm(label));
 }
 
-const SOURCES_HEADINGS = new Set(['sources', 'source', 'references', 'संदर्भ', 'स्रोत'].map(norm));
-const isSourcesHeading = (text) => {
-  const t = String(text).trim();
-  if (!t || t.length > 40) return false;
-  return t.split('/').every((p) => SOURCES_HEADINGS.has(norm(p.replace(/:$/, ''))));
-};
-
-export function parseSection(value) {
-  const v = norm(value);
-  if (!v) return undefined;
-  for (const [slug, c] of Object.entries(CATEGORIES)) {
-    const options = [slug, slug.replace(/-/g, ' '), c.en, c.mr].map(norm);
-    if (options.includes(v) || v.split(' / ').some((p) => options.includes(norm(p)))) return slug;
-  }
-  // Partial match, e.g. "Ground stories / जमिनीवरच्या गोष्टी" or just "ground"
-  for (const [slug, c] of Object.entries(CATEGORIES)) {
-    if ([c.en, c.mr, slug].some((o) => norm(o).startsWith(v) || v.startsWith(norm(o)))) return slug;
-  }
-  return undefined;
-}
-
-export function parseLang(value) {
-  const v = norm(value);
-  return /^(mr|mar|marathi|मराठी)/.test(v) ? 'mr' : 'en';
-}
-
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const pad = (n) => String(n).padStart(2, '0');
-const validYmd = (y, m, d) => {
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : undefined;
-};
-
-/** Accepts 2026-11-20, 20/11/2026, 20-11-2026, 20 November 2026, Nov 20 2026, Marathi digits. Day comes first in d/m/y. */
-export function parseDate(value) {
-  const v = toAsciiDigits(String(value ?? '')).trim().toLowerCase();
-  if (!v) return undefined;
-  let m;
-  if ((m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return validYmd(+m[1], +m[2], +m[3]);
-  if ((m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/))) return validYmd(+m[3], +m[2], +m[1]);
-  if ((m = v.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\.?,?\s+(\d{4})/))) {
-    const mi = MONTHS.indexOf(m[2].slice(0, 3));
-    if (mi >= 0) return validYmd(+m[3], mi + 1, +m[1]);
-  }
-  if ((m = v.match(/^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/))) {
-    const mi = MONTHS.indexOf(m[1].slice(0, 3));
-    if (mi >= 0) return validYmd(+m[3], mi + 1, +m[2]);
-  }
-  return undefined;
-}
-
-export function slugify(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
-    .replace(/-+$/g, '');
-}
 
 // ---------- Markdown building ----------
 
@@ -129,8 +54,7 @@ function wrap(text, open, close = open) {
   return `${m[1]}${open}${m[2]}${close}${m[3]}`;
 }
 
-export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } = {}) {
-  const errors = [];
+export function convertDoc(doc, { imageBase = '/uploads/gdocs/x' } = {}) {
   const images = []; // { objectId, contentUri, alt }
   const imageIds = new Set();
   const footnoteOrder = []; // footnoteIds in order of first reference
@@ -242,13 +166,17 @@ export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } 
 
   // ---------- walk the document ----------
   const content = doc.body?.content ?? [];
-  const metaIndex = content.findIndex((el) => el.table);
+  // The first table is the details table only if at least two of its labels are known fields.
+  const firstTable = content.findIndex((el) => el.table);
+  const labelOf = (row) =>
+    ((row.tableCells ?? [])[0]?.content ?? []).map((c) => (c.paragraph ? plainOf(c.paragraph.elements) : '')).join(' ');
+  const knownLabels = firstTable === -1 ? 0
+    : (content[firstTable].table.tableRows ?? []).filter((r) => fieldForLabel(labelOf(r))).length;
+  const metaIndex = knownLabels >= 2 ? firstTable : -1;
   const meta = {};
   let mainImage;
 
-  if (metaIndex === -1) {
-    errors.push('The details table at the top is missing. Start from the article template.');
-  } else {
+  if (metaIndex !== -1) {
     for (const row of content[metaIndex].table.tableRows ?? []) {
       const [labelCell, valueCell] = row.tableCells ?? [];
       if (!labelCell || !valueCell) continue;
@@ -274,15 +202,12 @@ export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } 
     }
   }
 
-  // Body + sources
-  const blocks = []; // { kind: 'li' | 'block', text }
-  const sources = [];
-  let inSources = false;
-  const bodyEls = metaIndex === -1 ? content : content.slice(metaIndex + 1);
+  // Body (everything except the details table)
+  const blocks = []; // { kind: 'li' | 'block' | 'gap', text }
+  const bodyEls = metaIndex === -1 ? content : content.filter((_, i) => i !== metaIndex);
 
   for (const el of bodyEls) {
     if (el.table) {
-      if (inSources) continue;
       const rows = (el.table.tableRows ?? []).map((r) =>
         (r.tableCells ?? []).map((c) =>
           (c.content ?? [])
@@ -303,22 +228,11 @@ export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } 
     if (!p) continue;
     const plain = plainOf(p.elements).trim();
 
-    if (!inSources && isSourcesHeading(plain)) { inSources = true; continue; }
-    // Template hint lines start with ✎ and are never published.
+    // Hint lines starting with ✎ are never published.
     if (plain.startsWith('✎')) continue;
     // An empty line in the Doc ends a list, so a following list starts fresh.
-    if (!inSources && !plain && !(p.elements ?? []).some((e) => e.inlineObjectElement || e.horizontalRule) && !(p.positionedObjectIds ?? []).length) {
+    if (!plain && !(p.elements ?? []).some((e) => e.inlineObjectElement || e.horizontalRule) && !(p.positionedObjectIds ?? []).length) {
       blocks.push({ kind: 'gap', text: '' });
-      continue;
-    }
-
-    if (inSources) {
-      if (!plain) continue;
-      const linkEl = (p.elements ?? []).find((e) => e.textRun?.textStyle?.link?.url || e.richLink?.richLinkProperties?.uri);
-      let url = linkEl?.textRun?.textStyle?.link?.url ?? linkEl?.richLink?.richLinkProperties?.uri;
-      if (!url) url = plain.match(/https?:\/\/\S+/)?.[0];
-      const title = plain.replace(/^[-•*\d.)\s]+/, '').trim() || url;
-      sources.push(url ? { title, url } : { title });
       continue;
     }
 
@@ -331,8 +245,8 @@ export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } 
     if (/^HEADING_|^TITLE$|^SUBTITLE$/.test(style)) {
       const text = inlineOf(p.elements, { plainStyles: true }).replace(/\s+/g, ' ').trim();
       if (text) {
-        const level = style === 'HEADING_1' || style === 'HEADING_2' || style === 'TITLE' ? 2
-          : style === 'HEADING_3' || style === 'SUBTITLE' ? 3 : 4;
+        const level = style === 'TITLE' || style === 'HEADING_1' ? 1
+          : style === 'HEADING_2' || style === 'SUBTITLE' ? 2 : style === 'HEADING_3' ? 3 : 4;
         blocks.push({ kind: 'block', text: `${'#'.repeat(level)} ${text}` });
       }
     } else if (p.bullet) {
@@ -377,46 +291,7 @@ export function convertDoc(doc, { imageBase = '/uploads/gdocs/x', createdTime } 
   }
   body = body.replace(/\n{3,}/g, '\n\n').trim() + '\n';
 
-  // ---------- metadata ----------
-  const status = /^(publish|published|live|yes|प्रकाशित|प्रकाशन)/i.test(norm(meta.status)) ? 'publish' : 'draft';
-  const title = meta.title || '';
-  const lang = parseLang(meta.lang);
-  const category = parseSection(meta.section);
-  const slug = slugify(meta.slug) || (slugify(title).length >= 3 ? slugify(title) : '');
-  const date = parseDate(meta.date) ?? (createdTime ? String(createdTime).slice(0, 10) : undefined);
-
-  if (!title) errors.push('Title is empty.');
-  if (!category) {
-    errors.push(
-      meta.section
-        ? `Section "${meta.section}" is not one of: ${Object.values(CATEGORIES).map((c) => c.en).join(', ')}.`
-        : 'Section is empty.',
-    );
-  }
-  if (!slug) errors.push('Web address is empty. Write a few English words, e.g. farmers-protest-explained.');
-  if (!date) errors.push('Date could not be read. Use a format like 20/11/2026.');
-  if (!body.trim()) errors.push('The article text is empty.');
-
-  return {
-    status,
-    errors,
-    images,
-    article: {
-      title,
-      slug,
-      description: meta.summary || '',
-      date,
-      author: meta.author || (lang === 'mr' ? 'मिथिला मनोहर राऊत' : 'Mithila Manohar Raut'),
-      category,
-      lang,
-      image: mainImage,
-      imageAlt: meta.imageAlt || '',
-      imageCredit: meta.imageCredit || undefined,
-      featured: /^(yes|y|true|हो|होय)/i.test(norm(meta.featured)),
-      sources,
-    },
-    body,
-  };
+  return { body, images, tableMeta: meta, mainImage };
 }
 
 /** Deterministic file name for an embedded image id like "kix.abc123". */

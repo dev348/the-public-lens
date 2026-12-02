@@ -13,7 +13,7 @@ export interface Author {
 
 export const AUTHORS: Author[] = [
   {
-    names: ['Mithila Manohar Raut', 'मिथिला मनोहर राऊत'],
+    names: ['Mithila Manohar Raut', 'Mithila Raut', 'मिथिला मनोहर राऊत', 'मिथिला राऊत'],
     initials: 'MR',
     photo: undefined,
     role: { en: 'Founder and Editor', mr: 'संस्थापक आणि संपादक' },

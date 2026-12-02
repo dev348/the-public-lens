@@ -1,124 +1,116 @@
-# Publishing from Google Docs
+# Publishing from Google Drive
 
-Mithila writes each article as a Google Doc in one Drive folder. Every 15 minutes the website
-checks that folder. Docs with **Status: Publish** appear on the site (photos included), and Docs set
-back to **Draft**, deleted, or moved out of the folder are taken down.
+Mithila writes articles the way she already does, as **Word files (.docx) or Google Docs**, in her
+Google Drive folder. Every 15 minutes the website checks the **Publish** folder inside it:
 
 ```
-Google Drive folder ──(every 15 min)──▶ GitHub Action ──▶ article files in the repo ──▶ website
-"The Public Lens – Articles"            "Sync articles from Google Docs"                 (deploys automatically)
+Mithila's articles folder               (DRIVE_FOLDER_ID points here)
+├── drafts, notes, anything else          ← never read by the website
+└── Publish/
+    ├── Politics/
+    ├── Society/
+    │   ├── bidi-workers.docx             ← a file here is live on the site
+    │   └── बिडी कामगार.docx              ← same date + same folder → linked as the Marathi version
+    ├── Education & Development/
+    ├── Ground Stories/
+    └── Ideas & Books/
 ```
 
-- **Folder:** [The Public Lens – Articles](https://drive.google.com/drive/folders/10ea-FM8diqjN3rAR9QIWAIVO_OI24TeJ)
-- **Template:** [Article template / लेख नमुना](https://docs.google.com/document/d/1UJENvXEqZdB3yyZF-y8KF27rc9RtOSi3qw8f15LY7NM/edit)
-  (a copy of the template is also in [`docs/article-template.html`](docs/article-template.html): upload it to Drive to recreate it)
-- **Is something not showing up?** Open `/sync-status/` on the website (for example
-  `https://dev348.github.io/the-public-lens/sync-status/`). It lists every Doc marked Publish that couldn't be published, and why.
+- **To publish:** drag the file into the right section folder inside **Publish**.
+- **To update:** edit the file in place. Changes appear on the next check.
+- **To take down:** drag the file out of Publish, or delete it.
+- **Something missing?** Open `/sync-status/` on the website (e.g. `https://dev348.github.io/the-public-lens/sync-status/`).
+  It lists every file in Publish that couldn't be published, and why.
 
 ---
 
-## For Mithila: writing and publishing
+## For Mithila: how to write an article so the website understands it
 
-1. Open the **Article template**, then choose **File → Make a copy** and keep the copy in the same folder.
-2. Fill in the table at the top:
-   | Row | What to write |
-   |---|---|
-   | Title | The headline |
-   | Web address | A few English words with dashes, e.g. `farmers-protest-explained`. **Use the same web address for the English and Marathi versions** so they link to each other. |
-   | Language | `English` or `मराठी` |
-   | Section | Politics, Society, Education & Development, Ground Stories, or Ideas & Books (English or Marathi name) |
-   | Date | e.g. `21/11/2026` (day first) |
-   | Summary | One or two sentences, shown on the home page and in WhatsApp previews |
-   | Main photo | Paste the photo into this cell |
-   | Photo description / credit | What the photo shows, who took it |
-   | Featured | `Yes` to put it at the top of the home page |
-   | Status | `Draft` while writing, then `Publish` |
-3. Write the article under the table. These all carry over to the site:
-   - **Heading 2** for subheadings
-   - **bold**, *italic*, links, bulleted and numbered lists
-   - photos (Insert → Image; set them to **In line**)
-   - pull quotes (indent the paragraph with Format → Align & indent → Increase indent)
-   - footnotes (Insert → Footnote)
-4. Under **Sources / संदर्भ**, write one source per line, with the link on the source name.
-5. Change **Status** to **Publish**. The article appears within about 15 minutes (GitHub sometimes runs a few minutes late).
-6. To edit a published article, just edit the Doc. Changes appear on the next check.
-7. To take an article down, change Status to **Draft** (or delete the Doc).
+Write it exactly like the bidi workers article:
+
+1. **Title**: the first line, as a heading (Word: *Heading 1* or *Title* style) or simply in **bold**.
+2. **Main photo**: put it right under the title. It becomes the large photo at the top and the image shown
+   when the article is shared on WhatsApp.
+3. **Your name** on its own line, then **the date** on its own line, e.g. `1st December 2026`, `1/12/2026` or `१ डिसेंबर २०२६`.
+4. **The article.** Subheadings (*Heading 2* style, or a short line in bold), bold, italic, links, lists,
+   more photos, quotes and footnotes all carry over.
+5. **References** (or *Sources* / *संदर्भ*) on its own line, then one source per paragraph with its link.
+   This becomes the "Sources" box at the end of the article.
+
+The website works out the rest:
+
+| Detail | Where it comes from |
+|---|---|
+| Section | the folder the file is in |
+| Language | detected automatically (Marathi if the text is mostly Devanagari) |
+| Summary | the first paragraph (shown on the home page and in WhatsApp previews) |
+| Web address | from the English title. A Marathi version gets the same address when it has **the same date and sits in the same folder** as the English one. |
+| English ↔ Marathi link | automatic when they share a web address (see above). If you have two articles with the same date in one folder, put each pair in its own subfolder instead, e.g. `Publish/Society/Bidi workers/`. The subfolder name becomes the web address. |
 
 Tips:
-- Lines starting with ✎ are notes and are never published.
-- Suggestions (suggested edits) are **not** published until they are accepted.
-- Keep each article in one tab of the Doc.
+- Old `.doc` files and PDFs can't be published. Save them as `.docx` (Word: File → Save As) or open them as a Google Doc.
 - Get consent before publishing photos of people. Location data inside photos is removed automatically.
-- **Removing an article takes it off the website, but this repository is public and keeps its history.**
-  Anyone who looks at old versions on GitHub can still find it. Publish only what you are prepared to have on record.
+- For Google Docs, unaccepted suggested edits are **not** published.
+- **Taking an article down removes it from the website, but the website's code is public on GitHub and keeps
+  its history.** Publish only what you are prepared to have on record.
 
 ---
 
-## One-time setup (about 15 minutes, done once by whoever manages the site)
+## One-time setup (done once by whoever manages the site)
 
 The website reads the folder with a Google **service account**: a robot Google account that can only
-*view* the folder you share with it. Its key is stored as a GitHub secret and never written in the code.
+*view* what is shared with it. Its key is stored as a GitHub secret and never appears in the code.
 
-> **Use a personal Google account for steps 1–2** (for example Mithila's own Gmail). Work or school
-> Google accounts often block creating service-account keys, or sharing folders with accounts outside
-> the organisation. Long term, the articles folder should belong to Mithila's own Google account. If step 3 fails, move the folder to a personal account's Drive
-> and share it from there.
+> Use a personal Google account for steps 1–2. Work or school accounts often block creating
+> service-account keys or sharing with accounts outside the organisation.
 
 ### 1. Create the Google Cloud project and turn on the APIs
-1. Go to <https://console.cloud.google.com/> and sign in.
-2. Use the project picker at the top → **New project** → name it `the-public-lens` → **Create**.
-3. Open **APIs & Services → Library**. Search for and **Enable** both of these:
-   - **Google Drive API**
-   - **Google Docs API**
+1. Go to <https://console.cloud.google.com/>. Use the project picker → **New project** → name it `the-public-lens` → **Create**.
+2. **APIs & Services → Library**: enable **Google Drive API** and **Google Docs API**.
 
 ### 2. Create the service account and its key
-1. Open **IAM & Admin → Service Accounts → Create service account**.
-2. Name: `docs-sync`. Then click **Create and continue → Done**. It needs no roles.
-3. Click the new account, open the **Keys** tab, choose **Add key → Create new key → JSON**, then **Create**.
-   A `.json` file downloads.
-4. Copy the account's email address, which looks like `docs-sync@the-public-lens-xxxx.iam.gserviceaccount.com`.
+1. **IAM & Admin → Service Accounts → Create service account**, name it `docs-sync`, then click **Create and continue → Done**.
+2. Open it → **Keys → Add key → Create new key → JSON**. A `.json` file downloads.
+3. Note its email (the `client_email` in the file), e.g. `docs-sync@the-public-lens-xxxx.iam.gserviceaccount.com`.
 
-### 3. Share the articles folder with it
-In Google Drive, right-click **The Public Lens – Articles** → **Share**, then paste the service account email
-and set it to **Viewer**. Untick "Notify people", then click **Share**.
-(Also share the folder with Mithila as **Editor** if it isn't in her Drive.)
+### 3. Share Mithila's articles folder with it
+In Google Drive, right-click the articles folder → **Share**, add the service account email as **Viewer**,
+untick "Notify people", then click **Share**. Then check the sharing list: the `…iam.gserviceaccount.com` address must be listed.
 
-### 4. Give the key and folder to GitHub
-In the GitHub repo, go to **Settings → Secrets and variables → Actions**:
-1. **Secrets** tab → **New repository secret**
-   - Name: `GOOGLE_SERVICE_ACCOUNT`
-   - Value: open the downloaded `.json` file in a text editor and paste **all** of its contents
-2. **Variables** tab → **New repository variable**
-   - Name: `DRIVE_FOLDER_ID`
-   - Value: `10ea-FM8diqjN3rAR9QIWAIVO_OI24TeJ` (the part of the folder's URL after `/folders/`)
-3. Delete the downloaded `.json` file from your computer. GitHub now holds the only copy you need.
+### 4. Give the key and the folder to GitHub
+GitHub repo → **Settings → Secrets and variables → Actions**:
+- **Secrets** tab → **New repository secret**: name `GOOGLE_SERVICE_ACCOUNT`, value = the whole contents of the `.json` file.
+- **Variables** tab → **New repository variable**: name `DRIVE_FOLDER_ID`, value = the part of the folder's URL after `/folders/`.
 
-### 5. Test it
-1. Make a copy of the template, fill it in, and set Status to **Publish**.
-2. In GitHub, open **Actions → Sync articles from Google Docs → Run workflow**.
-3. When it finishes (about 1 minute), the **Publish website** workflow starts by itself, and the article is live about a minute later.
+Afterwards, delete the downloaded `.json` file from your computer.
+
+### 5. Test
+GitHub → **Actions → Sync articles from Google Drive → Run workflow**. The log shows
+`Signed in to Google as …` and `Found N file(s) in Publish`. When something changes, the **Publish website**
+workflow starts by itself and the site updates about a minute later.
 
 ---
 
 ## How it behaves (for the maintainer)
 
-- **What runs:** `.github/workflows/sync-google-docs.yml` runs every 15 minutes and on demand, using `scripts/sync-drive.mjs`.
-  Changes are committed to `src/content/gdocs/` and `public/uploads/gdocs/`, then the deploy workflow is started.
-- **Not set up yet?** The workflow just prints a notice and exits successfully, so there are no failure emails.
-- **Drafts:** nothing from a Draft Doc is ever written to the repository.
-- **Logs are public.** GitHub Actions logs of a public repo can be read by anyone. The sync logs titles only for
-  Docs marked Publish, and refers to other Docs only by their ID.
-- **Safety:** if the folder suddenly looks empty (for example, sharing was removed), or a run would remove more than 3 articles at once,
-  the sync stops and changes nothing. To remove many articles intentionally, run the workflow by hand with
+- **What runs:** `.github/workflows/sync-google-docs.yml` runs every 15 minutes and on demand, using `scripts/sync-drive.mjs`
+  (Word → Markdown: `docx-to-md.mjs`; Google Docs → Markdown: `gdocs-to-md.mjs`; details: `article-meta.mjs`).
+  Results are committed to `src/content/gdocs/` and `public/uploads/gdocs/`, then the deploy workflow is started.
+- **Not set up yet?** The workflow prints a notice and exits successfully, so there are no failure emails.
+- **Privacy:** only the Publish folder is read. Nothing outside it is downloaded or logged.
+  GitHub Actions logs of a public repo are public. They name only files inside Publish.
+- **Safety:** if Publish suddenly looks empty (for example, sharing was removed), or a run would take down more than 3 articles
+  at once, the sync stops and changes nothing. To take down many articles on purpose, run the workflow by hand with
   **"Allow removing many articles"** ticked.
-- **Failed photos or a broken Doc:** the last good version stays online and the problem is listed on `/sync-status/`.
-- **Photos:** resized to at most 1600px wide, saved as JPEG, and stripped of all metadata, including GPS location.
-- **Articles written in the site editor (Pages CMS)** live in `src/content/articles/` and are never touched by the sync.
-  Articles from Google Docs should be edited only in Google Docs, because the sync overwrites them.
-- **GitHub pauses scheduled workflows** in public repos after 60 days with no repository activity. If the
-  site stops updating after a long break, open **Actions → Sync articles from Google Docs → Enable workflow**.
-- **Offline test:**
+- **Failures:** if a file or photo can't be read, the last good version stays online and the problem appears on `/sync-status/`.
+- **Photos:** resized to at most 1600px wide, saved as JPEG, all metadata (including GPS) removed.
+- **Optional details table:** a two-column table at the very top (Title, Web address, Language, Date, Author, Summary,
+  Main photo, Photo description, Photo credit, Featured) overrides the detected values.
+- **Pages CMS** articles live in `src/content/articles/` and are never touched by the sync.
+- **GitHub pauses scheduled workflows** in public repos after 60 days without activity. If the site stops updating
+  after a long break, go to **Actions → Sync articles from Google Drive → Enable workflow**.
+- **Offline test with real files:**
   ```bash
-  node scripts/fixtures/make-fixtures.mjs /tmp/gdocs-fixtures && node scripts/sync-drive.mjs --fixture /tmp/gdocs-fixtures
+  node scripts/fixtures/make-fixtures.mjs /tmp/fx english.docx marathi.docx && node scripts/sync-drive.mjs --fixture /tmp/fx
   ```
   This writes test articles into `src/content/gdocs/`. Delete them afterwards.
