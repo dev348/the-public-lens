@@ -2,7 +2,8 @@
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import Newsletter from '../components/Newsletter.astro';
-import { SITE, CATEGORIES, CATEGORY_SLUGS, url } from '../lib/site';
+import { SITE, CATEGORIES, url } from '../lib/site';
+import { activeCategories } from '../lib/articles';
 
 interface Props {
   title?: string;
@@ -31,9 +32,11 @@ const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} — ${SITE.
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(url(image), Astro.site).href : undefined;
 
+const sections = await activeCategories();
+
 const nav = [
   { key: 'home', href: '/', label: mr ? 'मुख्यपृष्ठ' : 'Home' },
-  ...CATEGORY_SLUGS.map((slug) => ({
+  ...sections.map((slug) => ({
     key: slug,
     href: `/${slug}/`,
     label: mr ? CATEGORIES[slug].mr : CATEGORIES[slug].en,
@@ -114,33 +117,23 @@ const toggleHref = altLangHref ?? (mr ? '/' : '/mr/');
       <slot />
     </main>
 
-    <Newsletter lang={lang} />
+    {SITE.newsletter.action && <Newsletter lang={lang} />}
 
     <footer class="footer">
       <div class="wrap">
         <div class="footer-grid">
           <div>
             <a class="logo" href={url(mr ? '/mr/' : '/')}><Logo size={34} /><span class="logo-word">THE PUBLIC LENS</span></a>
-            <p>{mr ? <span lang="mr">{SITE.taglineMr}</span> : SITE.tagline}<br />{mr ? <span lang="en">{SITE.tagline}</span> : <span lang="mr">{SITE.taglineMr}</span>}</p>
+            <p>{mr ? SITE.taglineMr : SITE.tagline}</p>
             {SITE.whatsapp.channel && (
               <p><a href={SITE.whatsapp.channel} target="_blank" rel="noopener">{mr ? 'व्हॉट्सॲप चॅनेलवर फॉलो करा' : 'Follow us on WhatsApp'}</a></p>
             )}
           </div>
           <div>
-            <h4>{mr ? 'विभाग' : 'Sections'}</h4>
             <ul>
-              {CATEGORY_SLUGS.map((s) => <li><a href={url(`/${s}/`)}>{mr ? CATEGORIES[s].mr : CATEGORIES[s].en}</a></li>)}
-            </ul>
-          </div>
-          <div>
-            <h4>{mr ? 'द पब्लिक लेन्स' : 'The Public Lens'}</h4>
-            <ul>
+              {sections.map((s) => <li><a href={url(`/${s}/`)}>{mr ? CATEGORIES[s].mr : CATEGORIES[s].en}</a></li>)}
               <li><a href={url('/about/')}>{mr ? 'आमच्याविषयी' : 'About'}</a></li>
-              <li><a href={url('/standards/')}>{mr ? 'आमची मूल्ये आणि निकष' : 'Our standards'}</a></li>
               <li><a href={url('/contact/')}>{mr ? 'संपर्क' : 'Contact'}</a></li>
-              {mr ? <li><a href={url('/')} lang="en">English</a></li> : <li><a href={url('/mr/')} lang="mr">मराठी</a></li>}
-              <li><a href={url(mr ? '/mr/search/' : '/search/')}>{mr ? 'शोधा' : 'Search'}</a></li>
-              <li><a href={url('/rss.xml')}>RSS</a></li>
             </ul>
           </div>
         </div>

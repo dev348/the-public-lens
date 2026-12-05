@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { CATEGORY_SLUGS, type CategorySlug } from './site';
 
 export type Article = CollectionEntry<'articles'>;
 
@@ -34,4 +35,10 @@ export function articlePath(a: Article): string {
 export async function findTranslation(a: Article): Promise<Article | undefined> {
   const other = a.data.lang === 'mr' ? 'en' : 'mr';
   return (await getArticles({ lang: other })).find((o) => slugOf(o) === slugOf(a));
+}
+
+/** Sections that have at least one published article (in either language), in menu order. */
+export async function activeCategories(): Promise<CategorySlug[]> {
+  const used = new Set((await getArticles()).map((a) => a.data.category));
+  return CATEGORY_SLUGS.filter((s) => used.has(s));
 }

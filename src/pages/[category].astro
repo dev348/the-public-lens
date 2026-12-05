@@ -1,11 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import ArticleCard from '../components/ArticleCard.astro';
-import { getArticles } from '../lib/articles';
-import { CATEGORIES, CATEGORY_SLUGS, type CategorySlug } from '../lib/site';
+import { getArticles, activeCategories } from '../lib/articles';
+import { CATEGORIES, type CategorySlug } from '../lib/site';
 
-export function getStaticPaths() {
-  return CATEGORY_SLUGS.map((category) => ({ params: { category } }));
+// Only sections with at least one article get a page (and a menu link).
+export async function getStaticPaths() {
+  return (await activeCategories()).map((category) => ({ params: { category } }));
 }
 
 const category = Astro.params.category as CategorySlug;
@@ -20,10 +21,6 @@ const articles = await getArticles({ category });
       <h1>{info.en}</h1>
       <p>{info.blurb}</p>
     </header>
-    {articles.length ? (
-      <div class="cards">{articles.map((a) => <ArticleCard article={a} showLang />)}</div>
-    ) : (
-      <p class="empty-note">No articles in this section yet. New writing is on the way.</p>
-    )}
+    <div class="cards">{articles.map((a) => <ArticleCard article={a} showLang />)}</div>
   </div>
 </Base>

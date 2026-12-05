@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { SITE, CATEGORIES, CATEGORY_SLUGS, url } from '../lib/site';
+import { activeCategories } from '../lib/articles';
+const active = await activeCategories();
 ---
 <Base title="About" current="about">
   <div class="wrap narrow">
@@ -27,7 +29,7 @@ import { SITE, CATEGORIES, CATEGORY_SLUGS, url } from '../lib/site';
       <h2>What we write about</h2>
       <ul>
         {CATEGORY_SLUGS.map((s) => (
-          <li><a href={url(`/${s}/`)}><strong>{CATEGORIES[s].en}</strong></a> ({CATEGORIES[s].blurb})</li>
+          <li>{active.includes(s) ? <a href={url(`/${s}/`)}><strong>{CATEGORIES[s].en}</strong></a> : <strong>{CATEGORIES[s].en}</strong>} ({CATEGORIES[s].blurb})</li>
         ))}
       </ul>
     </div>

@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import CardImage from '../components/CardImage.astro';
 import { getArticles, articlePath } from '../lib/articles';
-import { SITE, CATEGORIES, CATEGORY_SLUGS, url, formatDate } from '../lib/site';
+import { SITE, CATEGORIES, url, formatDate } from '../lib/site';
 
 const english = await getArticles({ lang: 'en' });
 const marathi = await getArticles({ lang: 'mr' });
@@ -41,24 +41,14 @@ const rest = english.filter((a) => a !== lead).slice(0, 6);
       </>
     )}
 
-    <div class="section-title">
-      <h2 lang="mr">मराठी लेख</h2>
-      <a href={url('/mr/')} lang="mr">सर्व मराठी लेख →</a>
-    </div>
-    {marathi.length > 0 ? (
-      <div class="cards">{marathi.slice(0, 3).map((a) => <ArticleCard article={a} />)}</div>
-    ) : (
-      <p class="empty-note" lang="mr">लवकरच मराठी लेख येत आहेत.</p>
+    {marathi.length > 0 && (
+      <>
+        <div class="section-title">
+          <h2 lang="mr">मराठी लेख</h2>
+          <a href={url('/mr/')} lang="mr">सर्व मराठी लेख →</a>
+        </div>
+        <div class="cards">{marathi.slice(0, 3).map((a) => <ArticleCard article={a} />)}</div>
+      </>
     )}
-
-    <div class="section-title"><h2>Sections</h2></div>
-    <div class="cat-grid">
-      {CATEGORY_SLUGS.map((s) => (
-        <a class="cat-tile" href={url(`/${s}/`)}>
-          <strong>{CATEGORIES[s].en}</strong>
-          <span>{CATEGORIES[s].blurb}</span>
-        </a>
-      ))}
-    </div>
   </div>
 </Base>
