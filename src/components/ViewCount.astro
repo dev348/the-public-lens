@@ -1,0 +1,51 @@
+---
+// "1,240 views" in the article byline. The site has no server, so counts are kept by the free
+// Abacus counter service (no account). English and Marathi versions share one count.
+// Each browser adds at most one view per article per day; previews and local copies only read.
+// If the service is slow or down, nothing is shown and the page is unaffected.
+interface Props { slug: string; lang: 'en' | 'mr' }
+const { slug, lang } = Astro.props;
+---
+<span class="view-count" data-view-count data-key={slug.slice(0, 64)} data-lang={lang} hidden></span>
+
+<script>
+  const NS = 'mithilaraut-org-in';
+  const API = 'https://abacus.jasoncameron.dev';
+  const LIVE_HOST = 'mithilaraut.org.in';
+  const DAY = 24 * 60 * 60 * 1000;
+
+  function seenRecently(key: string): boolean {
+    try {
+      const last = Number(localStorage.getItem(`viewed:${key}`) || 0);
+      if (Date.now() - last < DAY) return true;
+      localStorage.setItem(`viewed:${key}`, String(Date.now()));
+    } catch { /* private mode: count every visit */ }
+    return false;
+  }
+
+  async function show(el: HTMLElement) {
+    const key = el.dataset.key!;
+    const mr = el.dataset.lang === 'mr';
+    const count = location.hostname === LIVE_HOST && !seenRecently(key);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(`${API}/${count ? 'hit' : 'get'}/${NS}/${key}`, { signal: ctrl.signal });
+      if (!res.ok) return; // e.g. no views recorded yet
+      const value = Number((await res.json()).value);
+      if (!Number.isFinite(value) || value < 1) return;
+      const n = value.toLocaleString(mr ? 'mr-IN' : 'en-IN');
+      el.textContent = mr ? `${n} वाचने` : `${n} ${value === 1 ? 'view' : 'views'}`;
+      el.hidden = false;
+    } catch {
+      /* offline, slow or blocked: leave it hidden */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Wait until the page has loaded so the counter never competes with the article on slow networks.
+  const run = () => document.querySelectorAll<HTMLElement>('[data-view-count]').forEach(show);
+  if (document.readyState === 'complete') run();
+  else addEventListener('load', run, { once: true });
+</script>

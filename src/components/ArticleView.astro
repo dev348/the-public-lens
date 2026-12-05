@@ -4,7 +4,8 @@ import Base from '../layouts/Base.astro';
 import ShareButtons from './ShareButtons.astro';
 import ArticleCard from './ArticleCard.astro';
 import AuthorBox from './AuthorBox.astro';
-import { getArticles, articlePath, findTranslation, type Article } from '../lib/articles';
+import ViewCount from './ViewCount.astro';
+import { getArticles, articlePath, findTranslation, slugOf, type Article } from '../lib/articles';
 import { CATEGORIES, UI, url, formatDate, readingMinutes } from '../lib/site';
 import { photoAttrs } from '../lib/images';
 
@@ -43,6 +44,7 @@ const heroPhoto = d.image ? await photoAttrs(d.image, '(max-width: 1012px) 100vw
           <time datetime={d.date.toISOString()}>{formatDate(d.date, d.lang)}</time>
           {d.updated && <span>{t.updated}: {formatDate(d.updated, d.lang)}</span>}
           <span>{d.lang === 'mr' ? `${minutes.toLocaleString('mr-IN')} मिनिटे वाचन` : `${minutes} min read`}</span>
+          <ViewCount slug={slugOf(article)} lang={d.lang} />
           <meta data-pagefind-filter="author[content]" content={d.author} />
           <meta data-pagefind-filter="language[content]" content={d.lang === 'mr' ? 'मराठी' : 'English'} />
           {translationHref && (
