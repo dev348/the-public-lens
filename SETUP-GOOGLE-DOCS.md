@@ -19,7 +19,7 @@ Mithila's articles folder               (DRIVE_FOLDER_ID points here)
 - **To publish:** drag the file into the right section folder inside **Publish**.
 - **To update:** edit the file in place. Changes appear on the next check.
 - **To take down:** drag the file out of Publish, or delete it.
-- **Something missing?** Open `/sync-status/` on the website (e.g. `https://dev348.github.io/the-public-lens/sync-status/`).
+- **Something missing?** Open `/sync-status/` on the website (e.g. https://mithilaraut.org.in/sync-status/).
   It lists every file in Publish that couldn't be published, and why.
 
 ---
