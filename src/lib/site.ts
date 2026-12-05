@@ -7,7 +7,7 @@ export const SITE = {
   description:
     'An independent writing platform in English and Marathi on politics, society, development and the everyday lives of people.',
   // TODO: replace with the real contact email and social links.
-  email: 'hello@example.com',
+  email: 'hello@mithilaraut.org.in',
   social: [] as { label: string; url: string }[],
   /**
    * Newsletter signup. The form posts straight to the newsletter service.
