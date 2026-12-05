@@ -1,11 +1,14 @@
 # Publishing from Google Drive
 
 Mithila writes articles the way she already does, as **Word files (.docx) or Google Docs**, in her
-Google Drive folder. Every 15 minutes the website checks the **Publish** folder inside it:
+Google Drive folder. The website notices changes within about 5–10 minutes (see "Fast publishing" below) and checks the **Publish** folder inside it:
 
 ```
 Mithila's articles folder               (DRIVE_FOLDER_ID points here)
 ├── drafts, notes, anything else          ← never read by the website
+├── Profile/                              ← your name, role, "about" text and photo
+│   ├── Profile (Google Doc)
+│   └── photo.jpg
 └── Publish/
     ├── Politics/
     ├── Society/
@@ -21,6 +24,10 @@ Mithila's articles folder               (DRIVE_FOLDER_ID points here)
 - **To take down:** drag the file out of Publish, or delete it.
 - **Something missing?** Open `/sync-status/` on the website (e.g. https://mithilaraut.org.in/sync-status/).
   It lists every file in Publish that couldn't be published, and why.
+
+- **Your profile:** open **Profile → Profile** and edit the right-hand column (name, role, "About" in English and
+  Marathi). For your photo, put a JPG or PNG in the **Profile** folder; the newest one is used, cropped to a circle,
+  and its location data removed. Delete the photo to show your initials instead.
 
 ---
 
@@ -88,6 +95,16 @@ Afterwards, delete the downloaded `.json` file from your computer.
 GitHub → **Actions → Sync articles from Google Drive → Run workflow**. The log shows
 `Signed in to Google as …` and `Found N file(s) in Publish`. When something changes, the **Publish website**
 workflow starts by itself and the site updates about a minute later.
+
+### 6. Fast publishing (optional, recommended)
+GitHub's 15-minute schedule often runs hours late. A small Google Apps Script in Mithila's account
+(`scripts/apps-script/watch-drive.gs`) checks Publish and Profile every 5 minutes and starts the sync as soon as
+something changed and has been quiet for 2 minutes.
+1. GitHub → Settings → Developer settings → Fine-grained tokens → **Generate new token**: repository
+   `dev348/the-public-lens` only, permission **Actions: Read and write** only, expiry 1 year. Copy it.
+2. In the Apps Script project "Public Lens publisher" (script.google.com, Mithila's account):
+   Project Settings → Script properties → add `GITHUB_TOKEN` = the token.
+3. Editor → choose `setup` → **Run** → allow access. Done. Renew the token before it expires.
 
 ---
 
