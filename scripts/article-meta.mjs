@@ -153,6 +153,7 @@ export function buildArticle({ body, tableMeta = {}, mainImage, createdTime }) {
   let author = tableMeta.author || '';
   let date = parseDate(tableMeta.date);
   let image = mainImage;
+  let imageAlt = tableMeta.imageAlt || '';
 
   // Title: first heading, or a first line that is all bold / short.
   if (!title && blocks.length) {
@@ -172,7 +173,12 @@ export function buildArticle({ body, tableMeta = {}, mainImage, createdTime }) {
     const p = plain(b);
     if (isImageBlock(b)) {
       if (!image) image = imageSrc(b);
-      if (image === imageSrc(b)) { blocks.shift(); continue; }
+      if (image === imageSrc(b)) {
+        // Word's "Alt Text" on the photo becomes its description for screen readers.
+        if (!imageAlt) imageAlt = (b.match(/!\[([^\]]*)\]/)?.[1] || '').trim();
+        blocks.shift();
+        continue;
+      }
       break;
     }
     if (p.length > 80) break;
@@ -242,7 +248,7 @@ export function buildArticle({ body, tableMeta = {}, mainImage, createdTime }) {
       author: author || (lang === 'mr' ? 'मिथिला मनोहर राऊत' : 'Mithila Manohar Raut'),
       lang,
       image,
-      imageAlt: tableMeta.imageAlt || '',
+      imageAlt,
       imageCredit: tableMeta.imageCredit || undefined,
       featured: /^(yes|y|true|हो|होय)/i.test(norm(tableMeta.featured)),
       sources,

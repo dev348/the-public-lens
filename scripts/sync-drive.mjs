@@ -138,8 +138,19 @@ const processImage = (buf) =>
     .rotate()
     .resize({ width: MAX_IMAGE_WIDTH, withoutEnlargement: true })
     .flatten({ background: '#ffffff' })
-    .jpeg({ quality: 80, mozjpeg: true })
+    .jpeg({ quality: 80, mozjpeg: true, progressive: true })
     .toBuffer();
+
+/** Phone-sized copy ("<name>-800.jpg") so mobile and slow connections download about a quarter of the data. */
+export const SMALL_WIDTH = 800;
+export const smallName = (name) => name.replace(/\.jpg$/, `-${SMALL_WIDTH}.jpg`);
+async function writeSmall(target) {
+  const small = smallName(target);
+  if (existsSync(small)) return;
+  const { width = 0 } = await sharp(target).metadata();
+  if (width <= SMALL_WIDTH) return; // the photo is already small
+  writeFileSync(small, await sharp(target).resize({ width: SMALL_WIDTH }).jpeg({ quality: 72, mozjpeg: true, progressive: true }).toBuffer());
+}
 
 // ---------------- existing synced articles ----------------
 
@@ -308,9 +319,10 @@ async function main() {
     mkdirSync(imgFolder, { recursive: true });
     for (const img of c.images) {
       const target = join(imgFolder, img.name);
-      if (existsSync(target)) continue; // names are stable, so unchanged photos are not reprocessed
       try {
-        writeFileSync(target, await processImage(await img.load()));
+        // Names are stable, so unchanged photos are not reprocessed.
+        if (!existsSync(target)) writeFileSync(target, await processImage(await img.load()));
+        await writeSmall(target);
       } catch (e) {
         imageFailed = true;
         warn(`A photo in "${article.title}" failed: ${e.message}`);
@@ -321,9 +333,9 @@ async function main() {
       continue;
     }
     // Remove photos no longer used by this article.
-    const wanted = new Set(c.images.map((i) => i.name));
+    const wanted = new Set(c.images.flatMap((i) => [i.name, smallName(i.name)]));
     for (const f of readdirSync(imgFolder)) if (!wanted.has(f)) rmSync(join(imgFolder, f), { force: true });
-    if (!wanted.size) rmSync(imgFolder, { recursive: true, force: true });
+    if (!c.images.length) rmSync(imgFolder, { recursive: true, force: true });
 
     const base = `/uploads/gdocs/${key}`;
     const fix = (s) => (s ? s.split(IMG_TOKEN).join(base) : s);

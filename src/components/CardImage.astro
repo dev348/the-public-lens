@@ -2,6 +2,7 @@
 // Article photo, or (when there is none) a deliberate typographic cover in the
 // brand colours so pages never look empty or unfinished.
 import { CATEGORIES, url, type CategorySlug } from '../lib/site';
+import { photoAttrs } from '../lib/images';
 
 interface Props {
   image?: string;
@@ -13,10 +14,12 @@ interface Props {
 }
 const { image, category, lang, href, large = false, lazy = true } = Astro.props;
 const label = lang === 'mr' ? CATEGORIES[category].mr : CATEGORIES[category].en;
+// Cards are full width on phones, about a third of the page (max 1100px) on desktop; the lead card about 60%.
+const photo = image ? await photoAttrs(image, large ? '(max-width: 760px) 100vw, 660px' : '(max-width: 760px) 100vw, 360px') : null;
 ---
 <a href={href} class:list={['card-img', { cover: !image, large }]} tabindex="-1" aria-hidden="true">
   {image ? (
-    <img src={url(image)} alt="" loading={lazy ? 'lazy' : 'eager'} />
+    <img {...photo} alt="" loading={lazy ? 'lazy' : 'eager'} decoding="async" fetchpriority={lazy ? undefined : 'high'} />
   ) : (
     <span class="cover-inner" lang={lang}>
       <svg width={large ? 44 : 32} height={large ? 44 : 32} viewBox="0 0 48 48" fill="none">

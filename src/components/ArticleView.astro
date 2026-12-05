@@ -6,6 +6,7 @@ import ArticleCard from './ArticleCard.astro';
 import AuthorBox from './AuthorBox.astro';
 import { getArticles, articlePath, findTranslation, type Article } from '../lib/articles';
 import { CATEGORIES, UI, url, formatDate, readingMinutes } from '../lib/site';
+import { photoAttrs } from '../lib/images';
 
 interface Props { article: Article }
 const { article } = Astro.props;
@@ -19,6 +20,7 @@ const minutes = readingMinutes(article.body);
 const related = (await getArticles({ lang: d.lang, category: d.category }))
   .filter((a) => a.id !== article.id)
   .slice(0, 3);
+const heroPhoto = d.image ? await photoAttrs(d.image, '(max-width: 1012px) 100vw, 980px') : null;
 ---
 <Base
   title={d.title}
@@ -51,7 +53,7 @@ const related = (await getArticles({ lang: d.lang, category: d.category }))
 
       {d.image && (
         <figure class="hero-figure">
-          <img src={url(d.image)} alt={d.imageAlt} data-pagefind-meta="image[src]" />
+          <img {...heroPhoto} alt={d.imageAlt ?? ''} fetchpriority="high" decoding="async" data-pagefind-meta={`image[src]`} />
           {(d.imageAlt || d.imageCredit) && (
             <figcaption>{d.imageAlt}{d.imageCredit && ` · ${d.imageCredit}`}</figcaption>
           )}

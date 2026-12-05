@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
 // SITE_URL and BASE_PATH are set by the GitHub Pages workflow.
-// With a custom domain later, set BASE_PATH to "/" and SITE_URL to the domain.
+// With the custom domain (mithilaraut.org.in) GitHub reports base "/" and the domain as the origin.
 const base = process.env.BASE_PATH || '/';
 
 /**
@@ -22,6 +22,11 @@ function rehypePrefixBase() {
         (/** @type {string} */ m, /** @type {string} */ attr, /** @type {string} */ q, /** @type {number} */ i, /** @type {string} */ str) =>
           str.startsWith(prefix.slice(1) + '/', i + m.length) ? m : `${attr}=${q}${prefix}/`,
       );
+    }
+    if (node.type === 'element' && node.tagName === 'img') {
+      // Photos inside articles load only when scrolled near, which saves data on slow connections.
+      node.properties.loading ??= 'lazy';
+      node.properties.decoding ??= 'async';
     }
     if (node.type === 'element') {
       for (const attr of ['src', 'href']) {

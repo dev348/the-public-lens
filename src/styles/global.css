@@ -32,7 +32,9 @@ body {
 img { max-width: 100%; height: auto; display: block; }
 a { color: var(--navy); text-decoration-color: var(--gold); text-underline-offset: 3px; }
 a:hover { color: var(--gold-text); }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.masthead :focus-visible, .footer :focus-visible, .newsletter :focus-visible { outline-color: var(--gold-soft); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .visually-hidden {

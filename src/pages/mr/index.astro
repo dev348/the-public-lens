@@ -24,6 +24,7 @@ const sections = CATEGORY_SLUGS.map((s) => ({
 
     {articles.length > 0 && (
       <>
+        <h2 class="visually-hidden">नवीन लेख</h2>
         <div class="cards">{articles.slice(0, 6).map((a) => <ArticleCard article={a} />)}</div>
         {sections.map((s) => (
           <>
