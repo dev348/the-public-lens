@@ -35,7 +35,7 @@ const { slug, lang } = Astro.props;
       const value = Number((await res.json()).value);
       if (!Number.isFinite(value) || value < 1) return;
       const n = value.toLocaleString(mr ? 'mr-IN' : 'en-IN');
-      el.textContent = mr ? `${n} वाचने` : `${n} ${value === 1 ? 'view' : 'views'}`;
+      el.textContent = mr ? `${n} ${value === 1 ? 'वाचन' : 'वाचने'}` : `${n} ${value === 1 ? 'view' : 'views'}`;
       el.hidden = false;
     } catch {
       /* offline, slow or blocked: leave it hidden */
