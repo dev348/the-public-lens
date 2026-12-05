@@ -11,15 +11,15 @@ const initials = author?.initials
 ---
 <aside class="author-box" aria-label={mr ? 'लेखकाविषयी' : 'About the author'} data-pagefind-ignore>
   {author?.photo ? (
-    <img class="author-photo" src={url(author.photo)} alt="" width="72" height="72" loading="lazy" />
+    <img class="author-photo" src={url(author.photo)} alt="" width="72" height="72" loading="lazy" decoding="async" />
   ) : (
     <div class="author-photo author-initials" aria-hidden="true">{initials}</div>
   )}
   <div>
     <div class="author-label">{mr ? 'लेखकाविषयी' : 'About the author'}</div>
     <div class="author-name">{name}</div>
-    {author && <div class="author-role">{author.role[lang]}</div>}
-    {author && <p>{author.bio[lang]}</p>}
+    {author?.role[lang] && <div class="author-role">{author.role[lang]}</div>}
+    {author?.bio[lang] && <p>{author.bio[lang]}</p>}
     <div class="author-links">
       <a href={url('/about/')}>{mr ? 'द पब्लिक लेन्सविषयी' : 'About The Public Lens'}</a>
       <a href={url('/standards/')}>{mr ? 'आमची मूल्ये आणि निकष' : 'Our standards'}</a>

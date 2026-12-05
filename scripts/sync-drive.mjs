@@ -3,7 +3,8 @@
 //
 // Drive layout (inside the folder whose ID is DRIVE_FOLDER_ID):
 //
-//   Publish/                         ← only this folder is ever read
+//   Profile/                         ← name, role, bio and photo (see profile.mjs)
+//   Publish/                         ← the only other folder ever read
 //     Politics/  Society/  Education & Development/  Ground Stories/  Ideas & Books/
 //       article.docx                 ← Word files and Google Docs placed here go live
 //       Some article/                ← optional: a folder per article groups its English + Marathi versions
@@ -24,6 +25,7 @@ import sharp from 'sharp';
 import { buildArticle, norm, parseSection, slugify } from './article-meta.mjs';
 import { convertDocx } from './docx-to-md.mjs';
 import { convertDoc, fileNameFor, toFrontmatter } from './gdocs-to-md.mjs';
+import { syncProfile } from './profile.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const OUT_DIR = join(ROOT, 'src/content/gdocs');
@@ -179,6 +181,7 @@ function removeArticle(key) {
 
 async function main() {
   let token = '';
+  let rootId = '';
   let listing;
   const fixtures = new Map();
 
@@ -201,7 +204,8 @@ async function main() {
     const auth = await getAccessToken(creds);
     token = auth.token;
     log(`Signed in to Google as ${auth.email}`);
-    listing = await listPublished(token, folderId.trim());
+    rootId = folderId.trim();
+    listing = await listPublished(token, rootId);
     if (!listing.hasPublishFolder) {
       notice(`No "Publish" folder found. Share the articles folder with ${auth.email} (Viewer) and create a "Publish" folder inside it.`);
     }
@@ -217,6 +221,7 @@ async function main() {
   }
 
   const problems = [];
+  if (rootId) problems.push(...(await syncProfile({ token, rootId, root: ROOT, listChildren, api, log })).problems);
   const keep = new Set();
   const prevKeyOf = (id) => existing.find((e) => e.gdocId === id)?.key;
   const fail = (file, title, reasons) => {

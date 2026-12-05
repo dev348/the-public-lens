@@ -1,27 +1,43 @@
 /**
- * Author profiles shown in the box at the end of each article.
- * Match on any of `names` (English or Marathi spelling, as typed in the editor).
- * `photo`: upload a square photo to public/uploads/ and put its path here, e.g. '/uploads/mithila.jpg'.
+ * Author profile shown in the box at the end of each article and on the About page.
+ * The details come from src/data/profile.json, which the Drive sync updates from the
+ * "Profile" folder in Mithila's Drive (see scripts/profile.mjs). Edit them there, not here.
  */
+import profile from '../data/profile.json';
+
+type Lang = 'en' | 'mr';
+interface Profile {
+  name: Partial<Record<Lang, string>>;
+  role: Partial<Record<Lang, string>>;
+  bio: Partial<Record<Lang, string>>;
+  photo?: string | null;
+}
+
 export interface Author {
   names: string[];
+  name: Record<Lang, string>;
   initials: string;
   photo?: string;
-  role: { en: string; mr: string };
-  bio: { en: string; mr: string };
+  role: Record<Lang, string>;
+  bio: Record<Lang, string>;
 }
+
+const p = profile as Profile;
+const both = (v: Partial<Record<Lang, string>>, fallback = ''): Record<Lang, string> => ({
+  en: v.en || v.mr || fallback,
+  mr: v.mr || v.en || fallback,
+});
+const name = both(p.name, 'Mithila Manohar Raut');
 
 export const AUTHORS: Author[] = [
   {
-    names: ['Mithila Manohar Raut', 'Mithila Raut', 'मिथिला मनोहर राऊत', 'मिथिला राऊत'],
-    initials: 'MR',
-    photo: undefined,
-    role: { en: 'Founder and Editor', mr: 'संस्थापक आणि संपादक' },
-    bio: {
-      en: 'Independent writer and researcher interested in politics, society, democracy and development, with an academic background in Economics and Development Management and experience in development work and grassroots research.',
-      // TODO: Mithila to review the Marathi wording.
-      mr: 'राजकारण, समाज, लोकशाही आणि विकास या विषयांत रस असलेल्या स्वतंत्र लेखिका आणि संशोधक. अर्थशास्त्र आणि विकास व्यवस्थापनाचे शिक्षण, तसेच विकास क्षेत्रातील काम आणि तळागाळातील संशोधनाचा अनुभव.',
-    },
+    // Articles may spell the name in short or long form, in English or Marathi.
+    names: [...new Set([name.en, name.mr, 'Mithila Manohar Raut', 'Mithila Raut', 'मिथिला मनोहर राऊत', 'मिथिला राऊत'])],
+    name,
+    initials: name.en.split(/\s+/).filter(Boolean).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('').toUpperCase(),
+    photo: p.photo || undefined,
+    role: both(p.role),
+    bio: both(p.bio),
   },
 ];
 
@@ -29,3 +45,6 @@ export function findAuthor(name: string): Author | undefined {
   const n = name.trim().toLowerCase();
   return AUTHORS.find((a) => a.names.some((x) => x.toLowerCase() === n));
 }
+
+/** The site founder (first profile). */
+export const FOUNDER = AUTHORS[0];
