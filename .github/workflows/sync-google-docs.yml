@@ -41,7 +41,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A src/content/gdocs public/uploads/gdocs public/uploads/profile src/data/sync-report.json src/data/profile.json
+          git add -A src/content/gdocs public/uploads src/data/sync-report.json src/data/profile.json
           if git diff --cached --quiet; then
             echo "No changes from Google Drive."
             exit 0
